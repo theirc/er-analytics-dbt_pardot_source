@@ -1,0 +1,26 @@
+version: 2
+
+seeds:
+  - name: seed__pardot__rai_offices
+    description: RAI office codes used as part 5 of URL builder list email names.
+    columns:
+      - name: rai_office_code
+        description: Three letter office code as shown in the URL builder dropdown.
+      - name: rai_office_name
+        description: Office name.
+
+  - name: seed__pardot__list_email_audience_segments
+    description: Audience segment codes used in part 2 of URL builder list email names.
+    columns:
+      - name: audience_segment_code
+        description: Three character segment code (positions 6 to 8 of part 2 of the name).
+      - name: audience_segment_name
+        description: Segment name.
+
+  - name: seed__pardot__visitor_activity_types
+    description: Lookup of Pardot visitor activity type ids to names.
+    columns:
+      - name: visitor_activity_type_id
+        description: Pardot visitor activity type id.
+      - name: visitor_activity_type
+        description: Visitor activity type name.
