@@ -72,6 +72,11 @@ seed__pardot__list_email_audience_segments as (
     from {{ ref('seed__pardot__list_email_audience_segments')}}
 ),
 
+seed__pardot__rai_offices as (
+    select * 
+    from {{ ref('seed__pardot__rai_offices')}}
+),
+
 
 list_emails_joined as (
 
@@ -251,11 +256,14 @@ mmus_enhanced_pre_fy25 as (
     from list_emails_joined
 
 ),
+/* An email specific URL builder was rolled out globally in late FY25, with full adoption across markets from FY26. See https://theirc.github.io/URLBuilder/#emailUrlGenPage
+   Part 2 layout is month (3) + version (2) + segment (3) + optional test variant (1), e.g. Dec02ALLa
+   RAI emails add the office code as part 5, e.g. FY27 - Dec02ALLa - Fundraising - EOY Creative - LAX */
 
-mm_cross_market_list_emails_tracking as ( -- An email specific URL builder was rolled out globally in late FY25, with full adoption across markets from FY26. See https://theirc.github.io/URLBuilder/#emailUrlGenPage
-    
+cross_market_list_emails_tracking as (
+
     select
-        *,
+        mmus_enhanced_pre_fy25.*,
 
         case 
             when list_email_name_part_1 ilike 'FY%'
@@ -264,12 +272,6 @@ mm_cross_market_list_emails_tracking as ( -- An email specific URL builder was r
             else null
         end as list_email_fiscal_year,
 
-        /* Parsing part 2 of the list email name into component parts to enable filters/group bys on Power BI reports
-        
-        Example Dec01MLM needs to be broken up further to show month_abbreviation (Dec), email version number (01) and email segment code (MLM) */
-
-        /* Parsing email month_abbreviated */
-
         case 
             when list_email_name_part_1 ilike 'FY%'
             and character_length(list_email_name_part_2) in (8,9)
@@ -277,15 +279,12 @@ mm_cross_market_list_emails_tracking as ( -- An email specific URL builder was r
         else null
         end as list_email_month_abbreviated,
 
-        /* Parsing email version number */
         case 
             when list_email_name_part_1 ilike 'FY%'
             and character_length(list_email_name_part_2) in (8,9)
             then substring(list_email_name_part_2, 4, 2) -- Extract positions 4-5 which are always two numbers for version number as per URL builder form
             else null
         end as list_email_version_number,
-
-        /* Parsing audience segment code */
 
         case 
             when list_email_name_part_1 ilike 'FY%'
@@ -303,7 +302,6 @@ mm_cross_market_list_emails_tracking as ( -- An email specific URL builder was r
             else null
         end as list_email_test_variant,
 
-        /* Flag to check that emails are using latest URL builder format from late FY25/early FY26 */
         case 
             when list_email_name_part_1 ilike 'FY%' 
             and character_length(list_email_name_part_1) = 4 
@@ -313,41 +311,59 @@ mm_cross_market_list_emails_tracking as ( -- An email specific URL builder was r
             else false 
         end as is_list_email_url_builder_format,
 
+        /* RAI shares the 'MMUS RAI' Business Unit with MMUS, so only the office code identifies RAI emails */
+        seed__pardot__rai_offices.rai_office_code as list_email_rai_office_code,
+        seed__pardot__rai_offices.rai_office_name as list_email_rai_office_name,
+        seed__pardot__rai_offices.rai_office_code is not null as is_rai_email,
+
+        case
+            when is_rai_email then 'RAI'
+            else mass_market_abbreviation
+        end as list_email_market_abbreviation,
+
         case 
-            when list_email_name_part_1 ilike 'FY%'
-            and character_length(list_email_name_part_1) = 4
-            and character_length(list_email_name_part_2) in (8,9)
+            when is_list_email_url_builder_format 
             then list_email_name_part_3
             else null
         end as list_email_type,
         
         list_email_name_part_4 as list_email_creative_name,
 
-        /* Natural key components to join to donations */
         case when is_list_email_url_builder_format then
             upper(
-                list_email_month_abbreviated||list_email_version_number||list_email_audience_segment_code||coalesce(list_email_test_variant,'')
+                list_email_month_abbreviated||list_email_version_number||list_email_audience_segment_code||coalesce(list_email_rai_office_code,'')||coalesce(list_email_test_variant,'')
             )
         else null
         end as list_email_name_internal_id,
 
         case when is_list_email_url_builder_format then 
-            mass_market_abbreviation||'-'||list_email_fiscal_year||'-'||list_email_month_abbreviated||list_email_version_number||coalesce(list_email_test_variant,'')
+            list_email_market_abbreviation||'-'||list_email_fiscal_year||'-'||list_email_month_abbreviated||list_email_version_number||coalesce(list_email_test_variant,'')
         else null
-        end as list_email_copy_identifier, 
+        end as list_email_copy_identifier,
 
         case when is_list_email_url_builder_format then
-            mass_market_abbreviation||list_email_fiscal_year||list_email_name_internal_id
+            list_email_market_abbreviation||list_email_fiscal_year||list_email_name_internal_id
         else null
         end as list_email_natural_key
 
-        from mmus_enhanced_pre_fy25
+    from mmus_enhanced_pre_fy25
+
+    /* RAI office code is in part 5. the 'MMUS RAI' pardot business unit and the audience segment ALL. 
+       Since aliases can't be used in a join condition, I have repeated the URL builder format check logic here */
+    left join seed__pardot__rai_offices
+        on mmus_enhanced_pre_fy25.list_email_name_part_1 ilike 'FY%'
+        and character_length(mmus_enhanced_pre_fy25.list_email_name_part_1) = 4
+        and character_length(mmus_enhanced_pre_fy25.list_email_name_part_2) in (8,9)
+        and substring(mmus_enhanced_pre_fy25.list_email_name_part_2, 6, 3) = 'ALL'
+        and mmus_enhanced_pre_fy25.pardot_business_unit_abbreviation = 'MMUS RAI'
+        and upper(mmus_enhanced_pre_fy25.list_email_name_part_5) = seed__pardot__rai_offices.rai_office_code
+
 )
 
 
 select 
-mm_cross_market_list_emails_tracking.*,
+cross_market_list_emails_tracking.*,
 seed__pardot__list_email_audience_segments.audience_segment_name as list_email_audience_segment_name
-from mm_cross_market_list_emails_tracking
+from cross_market_list_emails_tracking
 left join seed__pardot__list_email_audience_segments
-on mm_cross_market_list_emails_tracking.list_email_audience_segment_code = seed__pardot__list_email_audience_segments.audience_segment_code
+on cross_market_list_emails_tracking.list_email_audience_segment_code = seed__pardot__list_email_audience_segments.audience_segment_code

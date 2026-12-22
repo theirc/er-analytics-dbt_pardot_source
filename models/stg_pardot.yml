@@ -2,366 +2,166 @@ version: 2
 
 models:
 
-  - name: stg_pardot__list
-    description: Each record represents a list in Pardot.
+  - name: stg_pardot__list_email
+    description: >
+      Each record represents a list email sent from Pardot, unioned across business units. Adds the parsed
+      email name parts, the legacy MMUS pre-FY25 natural key, and the cross-market URL builder attributes
+      (including RAI detection) used to join to donations.
     columns:
-      - name: _fivetran_synced
-        description:  "{{ doc('_fivetran_synced') }}"
-      - name: created_timestamp
-        description: Time list is created in Pardot.
-      - name: description
-        description: List's description
-      - name: list_id
-        description: Pardot ID of this list
-        tests:
-          - unique
-          - not_null
-      - name: is_crm_visible
-        description: If true, list is visible in CRM to add or remove from
-      - name: is_dynamic
-        description: If true, list has prospects dynamically added to it via a set of chosen rules
-      - name: is_public
-        description: If true, list will show on EPC pages to prospects
-      - name: name
-        description: List's name (internal to Pardot)
-      - name: title
-        description: List's title (visible to subscribers)
-      - name: updated_timestamp
-        description: Last time list was updated
-
-  - name: stg_pardot__list_membership
-    description: Every record represents membership of a prospect in a list.
-    columns:
-      - name: _fivetran_synced
-        description: "{{ doc('_fivetran_synced') }}"
-      - name: created_timestamp
-        description: Time that this membership is created in Pardot
-      - name: list_membership_id
-        description: Pardot ID for this list membership
-        tests:
-          - unique
-          - not_null
-      - name: list_id
-        description: Pardot ID of the list for this membershipBD
-      - name: has_opted_out
-        description: If value is 1, the prospect is unsubscribed from receiving emails from this list
-      - name: prospect_id
-        description: Pardot ID of the prospect for this membership
-      - name: updated_timestamp
-        description: Last time that this membership was updated
-
-  - name: stg_pardot__visitor
-    description: Each record represents a website visitor.
-    columns:
-      - name: _fivetran_synced
-        description: "{{ doc('_fivetran_synced') }}"
-      - name: visitor_id
-        description: Pardot ID for this visitor
-        tests:
-          - unique
-          - not_null
-      - name: prospect_id
-        description: Pardot ID for the associated prospect
-      - name: page_view_count
-        description: Number of page views by this visitor
-      - name: ip_address
-        description: Visitor's IP address
-      - name: hostname
-        description: Visitor's hostname
-      - name: utm_campaign
-        description: Visitor's campaign parameter utm_campaign from Google Analytics
-      - name: utm_medium
-        description: Visitor's medium parameter utm_medium from Google Analytics
-      - name: utm_source
-        description: Visitor's source parameter utm_source from Google Analytics
-      - name: utm_content
-        description: Visitor's content parameter utm_content from Google Analytics
-      - name: utm_term
-        description: Visitor's term parameter utm_term from Google Analytics
-      - name: created_timestamp
-        description: Time visitor is created in Pardot; Time is reported in API user's preferred timezone
-      - name: updated_timestamp
-        description: Last time visitor was updated in Pardot; Time is reported in API user's preferred timezone
-
-  - name: stg_pardot__visitor_activity
-    description: Each record represents a visitors session on a website.
-    columns:
-      - name: _fivetran_synced
-        description: "{{ doc('_fivetran_synced') }}"
-      - name: visitor_activity_id
-        description: Pardot ID for this visitor activity
-        tests:
-          - unique
-          - not_null
-      - name: prospect_id
-        description: Pardot ID for the associated prospect
-      - name: visitor_id
-        description: Pardot ID for the associated visitor
-      - name: opportunity_id
-        description: ID of the related opportunity
-      - name: event_type_name
-        description: Visitor activity's type name; See listing below
-      - name: email_id
-        description: Pardot ID of the email associated with this visitor activity
-      - name: campaign_id
-        description: ID of the related campaign.
-      - name: created_timestamp
-        description: Time that visitor activity occurred
-
-  - name: stg_pardot__prospect
-    description: Each record in the table represents a prospect in Pardot.
-    columns:
-      - name: _fivetran_deleted
-        description: "{{ doc('_fivetran_deleted') }}"
-      - name: _fivetran_synced
-        description: "{{ doc('_fivetran_synced') }}"
-      - name: prospect_id
-        description: Pardot ID for this prospect
-        tests:
-          - unique
-          - not_null
-      - name: campaign_id
-        description: Pardot ID of the campaign associated with this prospect
-      - name: user_id
-        description: Pardot ID of the user associated with this prospect
-      - name: salutation
-        description: Prospect's formal prefix
-      - name: first_name
-        description: Prospect's first name
-      - name: last_name
-        description: Prospect's last name
-      - name: email
-        description: Prospect's email address
-      - name: password
-        description: Prospect's password
-      - name: company
-        description: Prospect's company
-      - name: prospect_account_id
-        description: Prospect's account ID
-      - name: website
-        description: Prospect's website URL
-      - name: job_title
-        description: Prospect's job title
-      - name: department
-        description: Prospect's department
-      - name: country
-        description: Prospect's country
-      - name: address_one
-        description: Prospect's address, line 1
-      - name: address_two
-        description: Prospect's address, line 2
-      - name: city
-        description: Prospect's city
-      - name: state
-        description: Prospect's US state
-      - name: territory
-        description: Prospect's territory
-      - name: zip
-        description: Prospect's postal code
-      - name: phone_number
-        description: Prospect's phone number
-      - name: fax
-        description: Prospect's fax number
-      - name: prospect_source
-        description: Prospect's source
-      - name: annual_revenue
-        description: Prospect's annual revenue
-      - name: employees
-        description: Prospect's number of employees
-      - name: industry
-        description: Prospect's industry
-      - name: years_in_business
-        description: Prospect's number of years in business
-      - name: comments
-        description: Comments about this prospect
-      - name: notes
-        description: Notes about this prospect
-      - name: score
-        description: Prospect's score
-      - name: grade
-        description: Prospect's letter grade
-      - name: last_activity_at
-        description: Time stamp of this prospect's latest visitor activity; Time is reported in API user's preferred timezone
-      - name: recent_interaction
-        description: Describes the prospect's most recent interaction with Pardot
-      - name: crm_lead_fid
-        description: Prospect's lead ID in a supported CRM system
-      - name: crm_contact_fid
-        description: Prospect's contact ID in a supported CRM system
-      - name: crm_owner_fid
-        description: Prospect's owner ID in a supported CRM system
-      - name: crm_account_fid
-        description: Account ID in a supported CRM system
-      - name: crm_last_sync
-        description: Last time this prospect was synced with a supported CRM system
-      - name: crm_url
-        description: URL to view the prospect within the CRM system
-      - name: is_do_not_email
-        description: If value is 1, prospect prefers not to be emailed
-      - name: is_do_not_call
-        description: If value is 1, prospect prefers not to be called
-      - name: opted_out
-        description: If value is 1, prospect has opted out of marketing communications
-      - name: is_reviewed
-        description: If value is 1, prospect has been reviewed
-      - name: is_starred
-        description: If value is 1, prospect has been starred
-      - name: created_timestamp
-        description: Time prospect is created in Pardot; Time is reported in API user's preferred timezone
-      - name: updated_timestamp
-        description: Last time prospect was updated in Pardot; Time is reported in API user's preferred timezone
-
-  - name: stg_pardot__campaign
-    description: Each record represents a campaign in Pardot
-    columns:
-      - name: _fivetran_deleted
-        description: "{{ doc('_fivetran_deleted') }}"
-      - name: _fivetran_synced
-        description: "{{ doc('_fivetran_synced') }}"
-      - name: campaign_id
-        description: Pardot ID for this campaign
-        tests:
-          - unique
-          - not_null
-      - name: campaign_name
-        description: Campaign's name
-      - name: cost
-        description: Cost associated to the campaign
-
-  - name: stg_pardot__opportunity
-    description: Each record represents an opportunity in Pardot.
-    columns:
-      - name: _fivetran_synced
-        description: "{{ doc('_fivetran_synced') }}"
-      - name: opportunity_id
-        description: Pardot ID for this opportunity
-        tests:
-          - unique
-          - not_null
-      - name: campaign_id
-        description: Pardot ID of the campaign associated with this opportunity
-      - name: opportunity_name
-        description: Opportunity's name
-      - name: amount
-        description: Opportunity's value
-      - name: probability
-        description: Opportunity's probability
-      - name: opportunity_type
-        description: Opportunity's type
-      - name: stage
-        description: Opportunity's stage
-      - name: opportunity_status
-        description: Opportunity's status
-      - name: closed_timestamp
-        description: Opportunity's closed date
-      - name: created_timestamp
-        description: Time opportunity is created in Pardot
-      - name: updated_timestamp
-        description: Last time opportunity was updated in Pardot
-        
-  - name: stg_pardot__opportunity_prospect
-    description: Each record represents a prospect's involvement in an opportunity in Pardot.
-    columns:
-      - name: opportunity_prospect_id
-        description: Primary key for the table
-        tests:
-          - unique
-          - not_null
-      - name: _fivetran_synced
-        description: "{{ doc('_fivetran_synced') }}"
-      - name: opportunity_id
-        description: ID of the related opportunity
-      - name: prospect_id
-        description: ID of the related prospect
-      - name: updated_timestamp
-        description: Last time record was updated in Pardot
-
-  - name: stg_pardot__email_template_tmp
-    description: Temporary staging table for Pardot email templates; unions together raw tables from all markets
-    columns:
+      # --- Identifiers ---
+      - name: list_email_id
+        description: Unique list email identifier, hashed from the source relation and the original id so it is unique across business units.
+      - name: list_email_source_schema
+        description: Source schema the record came from.
+      - name: list_email_schema_specific_id
+        description: Original Pardot id of the list email. Only unique within one business unit.
+      - name: id
+        description: Original Pardot id of the list email (same as list_email_schema_specific_id).
+      - name: pardot_business_unit_abbreviation
+        description: Pardot business unit the email was sent from, extracted from the source schema (e.g. 'MMUS RAI').
+      - name: mass_market_abbreviation
+        description: Mass market the business unit belongs to, from the D12 codes seed. One value per business unit, so MMUS and RAI are both 'US'. Use list_email_market_abbreviation to separate them.
       - name: _dbt_source_relation
         description: "{{ doc('_dbt_source_relation') }}"
-      - name: _fivetran_deleted
-        description: "{{ doc('_fivetran_deleted') }}"
-      - name: _fivetran_synced
-        description: "{{ doc('_fivetran_synced') }}"
-      - name: email_template_id
-        description: "{{ doc('email_template_id') }}"
       - name: campaign_id
         description: "{{ doc('campaign_id') }}"
       - name: created_by_id
         description: "{{ doc('created_by_id') }}"
       - name: updated_by_id
         description: "{{ doc('updated_by_id') }}"
-      - name: created_at
-        description: "{{ doc('created_at') }}"
-      - name: updated_at
-        description: "{{ doc('updated_at') }}"
-      - name: is_auto_responder_email
-        description: "{{ doc('is_auto_responder_email') }}"
-      - name: is_drip_email
-        description: "{{ doc('is_drip_email') }}"
-      - name: is_list_email
-        description: "{{ doc('is_list_email') }}"
-      - name: is_one_to_one_email
-        description: "{{ doc('is_one_to_one_email') }}"
-      - name: name
-        description: "{{ doc('name') }}"
-      - name: subject
-        description: "{{ doc('subject') }}"
-      - name: tag_replacement_language
-        description: "{{ doc('tag_replacement_language') }}"
-      - name: type
-        description: "{{ doc('type') }}"
-      - name: text_message
-        description: "{{ doc('text_message') }}"
-      - name: html_message
-        description: "{{ doc('html_message') }}"
-      - name: folder_id
-        description: "{{ doc('folder_id') }}"
+      - name: email_template_id
+        description: "{{ doc('email_template_id') }}"
       - name: tracker_domain_id
         description: "{{ doc('tracker_domain_id') }}"
 
-  - name: stg_pardot__email_template
-    description: Standardized clean version of Pardot email templates; hashes all IDs on original key and source schema to create unique indentifiers across source business units
-    columns:
-      - name: email_template_id
-        description: "{{ doc('email_template_id') }}"
-      - name: email_template_name
-        description: "{{ doc('email_template_name') }}"
-      - name: email_subject
-        description: "{{ doc('email_subject') }}"
-      - name: tag_replacement_language
-        description: "{{ doc('tag_replacement_language') }}"
-      - name: email_type
-        description: "{{ doc('email_type') }}"
-      - name: text_message
-        description: "{{ doc('text_message') }}"
+      # --- Source attributes ---
+      - name: name
+        description: Pardot list email name as entered. Same as list_email_name.
+      - name: subject
+        description: Email subject line. Same as list_email_subject.
+      - name: client_type
+        description: Email client type used to send the email. Same as list_email_client_type.
       - name: html_message
         description: "{{ doc('html_message') }}"
-      - name: is_auto_responder_email
-        description: "{{ doc('is_auto_responder_email') }}"
-      - name: is_drip_email
-        description: "{{ doc('is_drip_email') }}"
-      - name: is_list_email
-        description: "{{ doc('is_list_email') }}"
-      - name: is_one_to_one_email
-        description: "{{ doc('is_one_to_one_email') }}"
+      - name: text_message
+        description: "{{ doc('text_message') }}"
+      - name: operational_email
+        description: Whether the email is flagged as operational in Pardot.
+      - name: is_sent
+        description: Whether the email has been sent. Same as is_sent_list_email.
+      - name: is_paused
+        description: Whether sending is paused. Same as is_paused_list_email.
+      - name: is_deleted
+        description: Whether the record is deleted in Pardot. Same as is_deleted_list_email.
+      - name: sent_at
+        description: Timestamp the email was sent. Same as list_email_sent_at.
       - name: created_at
         description: "{{ doc('created_at') }}"
       - name: updated_at
         description: "{{ doc('updated_at') }}"
-      - name: _fivetran_deleted
-        description: "{{ doc('_fivetran_deleted') }}"
       - name: _fivetran_synced
         description: "{{ doc('_fivetran_synced') }}"
-      - name: campaign_id
-        description: "{{ doc('campaign_id') }}"
-      - name: created_by_id
-        description: "{{ doc('created_by_id') }}"
-      - name: updated_by_id
-        description: "{{ doc('updated_by_id') }}"
-      - name: folder_id
-        description: "{{ doc('folder_id') }}"
-      - name: tracker_domain_id
-        description: "{{ doc('tracker_domain_id') }}"
+
+      # --- Renamed basics ---
+      - name: list_email_name
+        description: Pardot list email name. The source for all the parsed name columns below.
+      - name: list_email_subject
+        description: Email subject line.
+      - name: list_email_message_text
+        description: Plain text version of the email body.
+      - name: list_email_client_type
+        description: Email client type used to send the email.
+      - name: list_email_sent_at
+        description: Timestamp the email was sent.
+      - name: list_email_sent_fiscal_year
+        description: Fiscal year of the send date, e.g. FY27. Fiscal years start on 1 October.
+      - name: is_sent_list_email
+        description: Whether the email has been sent.
+      - name: is_paused_list_email
+        description: Whether sending is paused.
+      - name: is_deleted_list_email
+        description: Whether the record is deleted in Pardot.
+      - name: created_timestamp
+        description: Time the list email was created in Pardot.
+      - name: updated_timestamp
+        description: Time the list email was last updated in Pardot.
+      - name: is_test
+        description: True when the list email name contains 'test'.
+
+      # --- Name parts ---
+      - name: list_email_name_part_1
+        description: Part 1 of the name, split on ' - ' (brackets are also treated as ' - '). Fiscal year (e.g. FY27) for URL builder names.
+      - name: list_email_name_part_2
+        description: Part 2 of the name. For URL builder names, month + version + segment + optional test variant (e.g. Dec02ALLa).
+      - name: list_email_name_part_3
+        description: Part 3 of the name. Email type for URL builder names.
+      - name: list_email_name_part_4
+        description: Part 4 of the name. Creative name for URL builder names.
+      - name: list_email_name_part_5
+        description: Part 5 of the name. RAI office code for RAI URL builder names.
+      - name: list_email_name_part_6
+        description: Part 6 of the name, if present.
+      - name: list_email_name_part_7
+        description: Part 7 of the name, if present.
+      - name: list_email_name_part_8
+        description: Part 8 of the name, if present.
+
+      # --- Legacy MMUS (pre-FY25) ---
+      - name: is_mmus_formated_list_email_name
+        description: Legacy flag. True when part 1 of the name is a year of 2022 or later (the MMUS naming convention before the URL builder).
+      - name: mmus_pre_fy25_clean_month_names
+        description: Part 2 of the name with full month names shortened (e.g. december to dec).
+      - name: mmus_pre_fy25_list_email_name_internal_id
+        description: Legacy internal id, the first 6 characters of the cleaned part 2, uppercased with '#' and spaces removed (e.g. JAN01A).
+      - name: mmus_pre_fy25_list_email_name_year
+        description: Part 1 of the name, treated as the legacy year.
+      - name: mmus_pre_fy25_list_email_natural_key
+        description: Legacy natural key, market + sent fiscal year + legacy internal id. Do not use for URL builder emails; use list_email_natural_key.
+      - name: mmus_pre_fy25_list_email_name_parsed_topic
+        description: Part 4 of the name, treated as the topic in legacy names.
+      - name: mmus_pre_fy25_list_email_keyword_segment
+        description: Conformed segment (e.g. Midlevel, Sustainers) found by keyword in the list email name.
+      - name: mmus_pre_fy25_list_email_keyword_status
+        description: Conformed status (e.g. Active, Lapsed) found by keyword in the list email name.
+      - name: mmus_pre_fy25_list_email_keyword_type
+        description: Conformed type (Fundraising, Cultivation, Advocacy, Engagement) found by keyword in the list email name.
+      - name: mmus_pre_fy25_segment_keyword_found_string
+        description: Text of the name part (parts 4 to 8) in which a segment keyword was found.
+      - name: mmus_pre_fy25_segment_keyword_found_in_list_email_name_part
+        description: Name of the part (list_email_name_part_4 to 8) in which a segment keyword was found.
+
+      # --- Cross-market URL builder ---
+      - name: is_list_email_url_builder_format
+        description: True when the name follows the URL builder format, i.e. FY-prefixed part 1 of 4 characters and a part 2 of 8 or 9 characters. All URL builder columns below are null otherwise.
+      - name: list_email_fiscal_year
+        description: Fiscal year from part 1 of the name (e.g. FY27).
+      - name: list_email_month_abbreviated
+        description: Month abbreviation from part 2 of the name (positions 1 to 3, e.g. Dec).
+      - name: list_email_version_number
+        description: Email version number from part 2 of the name (positions 4 to 5, e.g. 02).
+      - name: list_email_audience_segment_code
+        description: Audience segment code from part 2 of the name (positions 6 to 8, e.g. ALL).
+      - name: list_email_test_variant
+        description: Optional test variant letter from part 2 of the name (position 9, e.g. a).
+      - name: list_email_audience_segment_name
+        description: Audience segment name from seed__pardot__list_email_audience_segments.
+      - name: list_email_type
+        description: Email type (part 3 of the name) for URL builder names, in every market.
+      - name: list_email_creative_name
+        description: Creative name (part 4 of the name).
+      - name: list_email_name_internal_id
+        description: Month + version + segment + RAI office + test variant, uppercased (e.g. DEC02ALLLAXA). All components are fixed width. The office is empty for non-RAI emails.
+      - name: list_email_copy_identifier
+        description: Market + fiscal year + month/version + test variant (e.g. RAI-FY27-Dec02a). Identifies an email across segments and offices.
+      - name: list_email_natural_key
+        description: Market (RAI-aware) + fiscal year + internal id. Joins list emails to donations. Only populated for URL builder format names.
+      # --- RAI ---
+      - name: is_rai_email
+        description: True when the email is URL builder format, sent from the 'MMUS RAI' business unit with audience segment ALL, and part 5 of the name matches an office in seed__pardot__rai_offices. RAI shares the business unit with MMUS, so this is the only RAI identifier. Emails sent before RAI adopted the URL builder cannot be identified.
+      - name: list_email_rai_office_code
+        description: RAI office code (part 5 of the name). Null for non-RAI emails.
+      - name: list_email_rai_office_name
+        description: RAI office name from the seed. Null for non-RAI emails.
+      - name: list_email_market_abbreviation
+        description: "'RAI' when is_rai_email, otherwise mass_market_abbreviation. Use this rather than mass_market_abbreviation to separate RAI from MMUS."
+
