@@ -1,0 +1,51 @@
+unit_tests:
+  - name: test__stg_pardot__list_email_rai_parsing
+    description: >
+      Checks RAI detection and the URL builder name parsing on stg_pardot__list_email. RAI is identified by an
+      office code in part 5 of the name (office in seed__pardot__rai_offices), a business unit of 'MMUS RAI' and
+      audience segment ALL, because RAI shares that business unit with MMUS.
+      rai_lax - RAI office LAX with test variant a; market is overridden to RAI, the office is added to the
+      internal id and the natural key is RAIFY27DEC02ALLLAXA.
+      rai_lower_no_variant - office code in lower case and no test variant; the office is upper cased.
+      mmus_same_bu - MMUS from the same business unit with no part 5; stays US, key is unchanged by the office.
+      mmus_segment_not_all - business unit MMUS RAI and a part 5 that is an office code, but segment MLM; not RAI.
+      other_bu_office_code - ALL segment and an office code in part 5, but sent from MMUK; not RAI, stays UK.
+      office_not_in_seed - business unit MMUS RAI, segment ALL, part 5 FLO is not in the seed; not RAI.
+      legacy_name - pre URL builder name; no URL builder columns and no natural key.
+    model: stg_pardot__list_email
+    given:
+      - input: ref('stg_pardot__list_email_tmp')
+        format: dict
+        rows:
+          - {id: rai_lax,               _dbt_source_relation: "irc.pardot__mmus_rai.list_email", name: "FY27 - Dec02ALLa - Fundraising - EOY Creative - LAX", sent_at: "2026-12-01 10:00:00"}
+          - {id: rai_lower_no_variant,  _dbt_source_relation: "irc.pardot__mmus_rai.list_email", name: "FY27 - Jan01ALL - Cultivation - Welcome - lax",       sent_at: "2027-01-05 10:00:00"}
+          - {id: mmus_same_bu,          _dbt_source_relation: "irc.pardot__mmus_rai.list_email", name: "FY27 - Dec02MLMa - Fundraising - Winter Appeal",       sent_at: "2026-12-01 10:00:00"}
+          - {id: mmus_segment_not_all,  _dbt_source_relation: "irc.pardot__mmus_rai.list_email", name: "FY27 - Dec03MLMa - Fundraising - Spring - SEA",        sent_at: "2026-12-01 10:00:00"}
+          - {id: other_bu_office_code,  _dbt_source_relation: "irc.pardot__mmuk.list_email",     name: "FY27 - Dec03ALLa - Fundraising - Spring - SEA",        sent_at: "2026-12-01 10:00:00"}
+          - {id: office_not_in_seed,    _dbt_source_relation: "irc.pardot__mmus_rai.list_email", name: "FY27 - Dec04ALL - Fundraising - Summer - FLO",         sent_at: "2026-12-01 10:00:00"}
+          - {id: legacy_name,           _dbt_source_relation: "irc.pardot__mmus_rai.list_email", name: "2024 - Jan01a - Fundraising - Legacy Appeal",          sent_at: "2024-01-05 10:00:00"}
+      - input: ref('seed_salesforce__d12_codes')
+        format: dict
+        rows:
+          - {pardot_business_unit_abbreviation: MMUS RAI, mass_market_abbreviation: US}
+          - {pardot_business_unit_abbreviation: MMUK,     mass_market_abbreviation: UK}
+      - input: ref('seed__pardot__list_email_audience_segments')
+        format: dict
+        rows:
+          - {audience_segment_code: ALL, audience_segment_name: All}
+          - {audience_segment_code: MLM, audience_segment_name: Mid-Level Mailable}
+      - input: ref('seed__pardot__rai_offices')
+        format: dict
+        rows:
+          - {rai_office_code: LAX, rai_office_name: Los Angeles}
+          - {rai_office_code: SEA, rai_office_name: Seattle}
+    expect:
+      format: dict
+      rows:
+        - {id: rai_lax,              is_list_email_url_builder_format: true,  is_rai_email: true,  list_email_rai_office_code: LAX, list_email_rai_office_name: Los Angeles, list_email_market_abbreviation: RAI, list_email_type: Fundraising, list_email_creative_name: EOY Creative, list_email_name_internal_id: DEC02ALLLAXA, list_email_copy_identifier: RAI-FY27-Dec02a, list_email_natural_key: RAIFY27DEC02ALLLAXA, list_email_audience_segment_name: All}
+        - {id: rai_lower_no_variant, is_list_email_url_builder_format: true,  is_rai_email: true,  list_email_rai_office_code: LAX, list_email_rai_office_name: Los Angeles, list_email_market_abbreviation: RAI, list_email_type: Cultivation, list_email_creative_name: Welcome,      list_email_name_internal_id: JAN01ALLLAX,  list_email_copy_identifier: RAI-FY27-Jan01,  list_email_natural_key: RAIFY27JAN01ALLLAX,  list_email_audience_segment_name: All}
+        - {id: mmus_same_bu,         is_list_email_url_builder_format: true,  is_rai_email: false, list_email_rai_office_code: null, list_email_rai_office_name: null,        list_email_market_abbreviation: US,  list_email_type: Fundraising, list_email_creative_name: Winter Appeal, list_email_name_internal_id: DEC02MLMA,    list_email_copy_identifier: US-FY27-Dec02a,  list_email_natural_key: USFY27DEC02MLMA,     list_email_audience_segment_name: Mid-Level Mailable}
+        - {id: mmus_segment_not_all, is_list_email_url_builder_format: true,  is_rai_email: false, list_email_rai_office_code: null, list_email_rai_office_name: null,        list_email_market_abbreviation: US,  list_email_type: Fundraising, list_email_creative_name: Spring,        list_email_name_internal_id: DEC03MLMA,    list_email_copy_identifier: US-FY27-Dec03a,  list_email_natural_key: USFY27DEC03MLMA,     list_email_audience_segment_name: Mid-Level Mailable}
+        - {id: other_bu_office_code, is_list_email_url_builder_format: true,  is_rai_email: false, list_email_rai_office_code: null, list_email_rai_office_name: null,        list_email_market_abbreviation: UK,  list_email_type: Fundraising, list_email_creative_name: Spring,        list_email_name_internal_id: DEC03ALLA,    list_email_copy_identifier: UK-FY27-Dec03a,  list_email_natural_key: UKFY27DEC03ALLA,     list_email_audience_segment_name: All}
+        - {id: office_not_in_seed,   is_list_email_url_builder_format: true,  is_rai_email: false, list_email_rai_office_code: null, list_email_rai_office_name: null,        list_email_market_abbreviation: US,  list_email_type: Fundraising, list_email_creative_name: Summer,        list_email_name_internal_id: DEC04ALL,     list_email_copy_identifier: US-FY27-Dec04,   list_email_natural_key: USFY27DEC04ALL,      list_email_audience_segment_name: All}
+        - {id: legacy_name,          is_list_email_url_builder_format: false, is_rai_email: false, list_email_rai_office_code: null, list_email_rai_office_name: null,        list_email_market_abbreviation: US,  list_email_type: null,        list_email_creative_name: Legacy Appeal,  list_email_name_internal_id: null,         list_email_copy_identifier: null,            list_email_natural_key: null,                list_email_audience_segment_name: null}
